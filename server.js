@@ -7,6 +7,7 @@ import { performance } from 'node:perf_hooks';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 import { Room, MAX_HUMANS, SNAPSHOT_EVERY } from './game/room.js';
+import { createLudo } from './game/ludo.js';
 import { TICK } from './public/shared.js';
 
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
@@ -34,6 +35,7 @@ function lanAddress() {
 
 export async function startServer(port = 3000, { keepEmptyMs = KEEP_EMPTY_MS } = {}) {
   const rooms = new Map();
+  const ludo = createLudo({ keepEmptyMs });
   const lan = await lanAddress();
 
   let onlineUrl = null; // enlace público cuando se usa jugar-en-linea.js
@@ -51,16 +53,22 @@ export async function startServer(port = 3000, { keepEmptyMs = KEEP_EMPTY_MS } =
       const url = new URL(req.url, 'http://x');
       if (url.pathname === '/enlace') {
         const code = (url.searchParams.get('sala') || '').toUpperCase();
-        const link = publicUrl(req) + (/^[A-Z]{4}$/.test(code) ? `/?sala=${code}` : '/');
+        const base = url.searchParams.get('juego') === 'ludo' ? '/ludo/' : '/';
+        const link = publicUrl(req) + base + (/^[A-Z]{4}$/.test(code) ? `?sala=${code}` : '');
         const svg = await QRCode.toString(link, { type: 'svg', margin: 2 });
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
         return res.end(JSON.stringify({ link, online: link.startsWith('https:'), qr: 'data:image/svg+xml;utf8,' + encodeURIComponent(svg) }));
       }
-      const file = path.join(PUBLIC, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname));
+      if (url.pathname === '/ludo') {
+        res.writeHead(302, { Location: '/ludo/' + url.search });
+        return res.end();
+      }
+      const wanted = decodeURIComponent(url.pathname);
+      const file = path.join(PUBLIC, wanted.endsWith('/') ? wanted + 'index.html' : wanted);
       const type = TYPES[path.extname(file)];
       if (!file.startsWith(PUBLIC + path.sep) || !type) throw new Error('no permitido');
       const body = await readFile(file);
-      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': wanted.includes('/vendor/') ? 'public, max-age=604800' : 'no-cache' });
       res.end(body);
     } catch {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -92,8 +100,9 @@ export async function startServer(port = 3000, { keepEmptyMs = KEEP_EMPTY_MS } =
   }
 
   const wss = new WebSocketServer({ server, maxPayload: 1024 });
-  wss.on('connection', (ws) => {
+  wss.on('connection', (ws, req) => {
     if (wss.clients.size > MAX_CLIENTS) return ws.close(1013);
+    const ludoPlayer = req.url.startsWith('/ludo') ? ludo.connect(ws) : null;
     let room = null, player = null, windowStart = 0, count = 0;
     ws.alive = true;
     ws.on('pong', () => { ws.alive = true; });
@@ -105,6 +114,7 @@ export async function startServer(port = 3000, { keepEmptyMs = KEEP_EMPTY_MS } =
       let m;
       try { m = JSON.parse(data); } catch { return; }
       if (!m || typeof m !== 'object') return;
+      if (ludoPlayer) return ludoPlayer.message(m);
       if (player) {
         if (m.t === 'i') room.pushInput(player, m);
         else if (m.t === 'c' && ['asalto', 'escopeta', 'sniper'].includes(m.cls)) player.nextCls = m.cls;
@@ -124,11 +134,14 @@ export async function startServer(port = 3000, { keepEmptyMs = KEEP_EMPTY_MS } =
       ws.send(room.roster());
     });
     ws.on('close', () => {
+      ludoPlayer?.close();
       if (!player) return;
       room.removePlayer(player.id);
       if (room.humans === 0) room.emptySince = Date.now();
     });
   });
+
+  const ludoClock = setInterval(() => ludo.tick(Date.now()), 100);
 
   const heartbeat = setInterval(() => {
     for (const [code, room] of rooms) if (room.emptySince && Date.now() - room.emptySince > keepEmptyMs) rooms.delete(code);
@@ -165,10 +178,11 @@ export async function startServer(port = 3000, { keepEmptyMs = KEEP_EMPTY_MS } =
   });
 
   return {
-    rooms, lan, wss, port: server.address().port,
+    rooms, ludo, lan, wss, port: server.address().port,
     setOnlineUrl(url) { onlineUrl = url; },
     close() {
       clearInterval(loop);
+      clearInterval(ludoClock);
       clearInterval(heartbeat);
       for (const ws of wss.clients) ws.terminate();
       wss.close();

@@ -1,0 +1,115 @@
+:root {
+  --nogal: #1c100a;
+  --panel: rgb(38 23 15 / .94);
+  --borde: #5d4030;
+  --marfil: #f3ead6;
+  --suave: #cbb698;
+  --laton: #e2b04a;
+  --j0: #e4574d; --j1: #4fb26f; --j2: #f0bc3a; --j3: #6a9cf0;
+  --fuente: "Trebuchet MS", "Segoe UI", Roboto, system-ui, sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--nogal); color: var(--marfil);
+  font: 16px/1.4 var(--fuente); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+#mesa { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--laton); outline-offset: 2px; }
+h1, h2, p, ul { margin: 0; }
+h1, h2 { font-weight: 700; line-height: 1.05; text-wrap: balance; }
+
+.pantalla {
+  position: fixed; inset: 0; z-index: 5; display: flex; overflow-y: auto; background: rgb(18 10 6 / .5);
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}
+.hoja { margin: auto; width: 100%; max-width: 700px; padding: 20px; background: var(--panel); border-radius: 12px; }
+.chica { max-width: 420px; display: grid; gap: 14px; }
+h1 { font-size: clamp(30px, 8vw, 46px); color: var(--laton); }
+.lema { color: var(--suave); margin: 6px 0 16px; }
+.cols { display: grid; gap: 16px; }
+.cols section { display: grid; gap: 8px; align-content: start; min-width: 0; }
+label, .etiqueta { font-size: 14px; color: var(--suave); }
+input {
+  width: 100%; min-height: 46px; padding: 0 12px; border-radius: 7px; background: var(--nogal); border: 1px solid var(--borde);
+  user-select: text; -webkit-user-select: text;
+}
+input::placeholder { color: #a08b70; }
+.principal, .secundario { min-height: 46px; padding: 0 16px; border: 0; border-radius: 7px; font-weight: 700; }
+.principal { background: var(--marfil); color: #2a170c; min-height: 54px; font-size: 18px; }
+.secundario { background: #573a29; }
+.principal:active, .secundario:active { filter: brightness(.86); }
+.principal:disabled { opacity: .45; cursor: default; }
+.opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opciones button { background: var(--nogal); border: 2px solid transparent; border-radius: 7px; padding: 8px; font-size: 14px; color: var(--suave); }
+.opciones b { display: block; color: var(--marfil); font-size: 16px; }
+.opciones [aria-pressed=true] { border-color: var(--laton); }
+#entrar { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+#codigo { text-transform: uppercase; }
+#mensaje { color: #ffb59c; min-height: 1.4em; margin-top: 8px; font-size: 15px; }
+summary { cursor: pointer; min-height: 32px; color: var(--laton); }
+details ul { padding-left: 20px; display: grid; gap: 6px; font-size: 15px; color: #e6d8bf; }
+
+#invitar { display: flex; gap: 14px; align-items: center; }
+#qr { width: 116px; height: 116px; border-radius: 7px; background: #fff; flex: none; }
+#sala-codigo { display: block; font-size: 36px; line-height: 1.1; color: var(--laton); margin-bottom: 6px; }
+#lista { list-style: none; padding: 0; display: grid; gap: 6px; }
+#lista li { display: flex; align-items: center; gap: 10px; min-height: 30px; }
+#lista li::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--c); flex: none; }
+#lista small { color: var(--suave); margin-left: auto; font-size: 14px; }
+#sala-nota { color: var(--suave); font-size: 15px; }
+.fila { display: flex; flex-wrap: wrap; gap: 8px; }
+.fila .principal { flex: 1 0 100%; }
+.fila .secundario { flex: 1; }
+
+/* Partida */
+#juego { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+#juego button { pointer-events: auto; }
+#btn-menu {
+  position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
+  width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--panel); display: grid; place-items: center;
+}
+#btn-menu svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+#jugadores {
+  position: absolute; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); right: 62px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+}
+.jugador { position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 7px; background: var(--panel); overflow: hidden; min-width: 0; font-size: 15px; }
+.jugador i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); flex: none; }
+.jugador span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jugador b { margin-left: auto; font-size: 14px; color: var(--suave); font-variant-numeric: tabular-nums; }
+.jugador.turno { box-shadow: inset 0 0 0 2px var(--c); }
+.jugador.ido span { opacity: .55; }
+.jugador u { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--c); transform-origin: left; }
+#aviso {
+  position: absolute; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 92px); transform: translateX(-50%); width: max-content; max-width: 90vw;
+  padding: 8px 16px; border-radius: 7px; background: var(--panel); text-align: center; font-weight: 700; opacity: 0; transition: opacity .2s;
+}
+#aviso.ver { opacity: 1; }
+#controles {
+  position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(400px, calc(100vw - 20px));
+  display: grid; gap: 8px; text-align: center;
+}
+#turno { font-size: 15px; text-shadow: 0 1px 4px #000; }
+#mano { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#mano button { min-height: 46px; border: 2px solid transparent; border-radius: 7px; background: var(--panel); font-size: 14px; display: flex; gap: 6px; align-items: center; justify-content: center; }
+#mano button:disabled { opacity: .45; cursor: default; }
+#mano [aria-pressed=true] { border-color: var(--laton); }
+#mano svg { width: 20px; height: 20px; flex: none; }
+
+@media (min-width: 620px) { .cols { grid-template-columns: 1fr 1fr; gap: 22px; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .hoja { padding: 12px 18px; }
+  h1 { font-size: 28px; }
+  .lema { margin: 2px 0 8px; font-size: 14px; }
+  .principal { min-height: 46px; }
+}
+@media (min-aspect-ratio: 105/100) {
+  #jugadores { grid-template-columns: 1fr; right: auto; width: clamp(130px, 19vw, 210px); }
+  #controles { left: auto; right: max(10px, env(safe-area-inset-right)); transform: none; width: clamp(136px, 19vw, 230px); }
+  #mano { grid-template-columns: 1fr; }
+  #mano button { min-height: 42px; justify-content: flex-start; padding: 0 12px; }
+  #aviso { top: max(10px, env(safe-area-inset-top)); max-width: 56vw; }
+}

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1c100a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Ludo con Trampas</title>
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="ludo.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="mesa"></canvas>
+
+<div id="juego" hidden>
+  <div id="jugadores"></div>
+  <button id="btn-menu" aria-label="Menú de la partida"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div id="aviso" role="status"></div>
+  <div id="controles">
+    <p id="turno"></p>
+    <button id="tirar" class="principal">Tirar el dado</button>
+    <div id="mano" role="group" aria-label="Tus trampas secretas"></div>
+  </div>
+</div>
+
+<main id="menu" class="pantalla">
+  <div class="hoja">
+    <h1>Ludo con Trampas</h1>
+    <p class="lema">Lleva tus fichas a la meta. Y no confíes en ninguna casilla.</p>
+    <div class="cols">
+      <section>
+        <label for="nombre">Tu nombre</label>
+        <input id="nombre" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Jugador">
+        <span class="etiqueta" id="et-fichas">Duración</span>
+        <div id="fichas" class="opciones" role="group" aria-labelledby="et-fichas">
+          <button type="button" data-n="2" aria-pressed="true"><b>Rápida</b>2 fichas</button>
+          <button type="button" data-n="4" aria-pressed="false"><b>Clásica</b>4 fichas</button>
+        </div>
+      </section>
+      <section>
+        <button id="bots" class="principal">Jugar contra bots</button>
+        <button id="linea" class="secundario">Jugar en línea</button>
+        <button id="crear" class="secundario">Crear sala para amigos</button>
+        <form id="entrar">
+          <input id="codigo" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código" aria-label="Código de sala">
+          <button class="secundario">Entrar</button>
+        </form>
+      </section>
+    </div>
+    <p id="mensaje" role="alert"></p>
+    <details>
+      <summary>Cómo se juega</summary>
+      <ul>
+        <li>Con un 6 sacas una ficha y vuelves a tirar. Tres 6 seguidos pierden el turno.</li>
+        <li>Si caes sobre un rival, lo mandas a casa y tiras otra vez. En las estrellas nadie corre peligro.</li>
+        <li><b>Bomba:</b> la ficha vuelve a casa. <b>Cepo:</b> queda atrapada 2 turnos. <b>Aceite:</b> resbala 4 casillas atrás.</li>
+        <li>Algunas trampas están a la vista. Además tienes 3 secretas: escóndelas antes de tirar. Solo tú las ves, sobre una casilla violeta, y a ti no te afectan.</li>
+        <li>A la meta se llega con el número exacto.</li>
+      </ul>
+    </details>
+  </div>
+</main>
+
+<div id="sala" class="pantalla" hidden>
+  <div class="hoja chica">
+    <h2 id="sala-titulo">Sala de amigos</h2>
+    <div id="invitar">
+      <img id="qr" alt="Código QR de esta sala">
+      <div>
+        <span class="etiqueta">Código</span>
+        <strong id="sala-codigo">----</strong>
+        <button id="copiar" class="secundario">Copiar enlace</button>
+      </div>
+    </div>
+    <ul id="lista"></ul>
+    <p id="sala-nota"></p>
+    <div class="fila">
+      <button id="empezar" class="principal">Empezar</button>
+      <button id="seguir" class="principal">Seguir jugando</button>
+      <button id="sonido" class="secundario">Silenciar</button>
+      <button id="salir" class="secundario">Salir</button>
+    </div>
+  </div>
+</div>
+
+<div id="corte" class="pantalla" hidden>
+  <div class="hoja chica">
+    <h2>Se perdió la conexión</h2>
+    <p>Reconectando. Un bot cuida tu lugar mientras tanto.</p>
+    <button id="corte-salir" class="secundario">Volver al inicio</button>
+  </div>
+</div>
+<noscript>Este juego necesita JavaScript.</noscript>
+<script type="module" src="ludo.js"></script>
+</body>
+</html>

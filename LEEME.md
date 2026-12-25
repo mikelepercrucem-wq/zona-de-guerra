@@ -43,6 +43,10 @@ Instalar: envía `ZonaDeGuerra.apk` al celular (Android 8 o superior), ábrelo y
 
 Volver a crearla después de un cambio: doble clic en `CREAR-APP.bat`. Créala siempre en esta misma computadora; si no, Android pedirá desinstalar la versión anterior.
 
+## Ludo con Trampas
+
+Segundo juego, en 3D, dentro del mismo servidor: agrega `/ludo/` a la dirección (por ejemplo http://localhost:3000/ludo/). De 1 a 4 personas; los bots completan la mesa. Reglas en `game/ludo.js`, tablero en `public/ludo/reglas.js` y escena en `public/ludo/escena.js`. Usa three.js (licencia MIT, en `public/ludo/vendor`).
+
 ## Para modificarlo
 
 - `public/shared.js`: mapa, armas, vida, velocidad y puntos.
