@@ -34,12 +34,11 @@ El francotirador dispara al **soltar** el dedo.
 
 **Enlace temporal:** haz doble clic en `JUGAR-EN-LINEA.bat`. En unos segundos muestra un enlace `https://...trycloudflare.com` y su QR. Compártelo: funciona desde cualquier lugar mientras la ventana siga abierta. El enlace cambia cada vez. Quien tenga el enlace puede entrar al juego.
 
-**Servidor permanente:** `render.yaml` deja el proyecto listo para Render (render.com). Se sube la carpeta a un repositorio de GitHub, sin `node_modules`, y se conecta desde Render. En el plan gratuito el servidor se duerme tras 15 minutos sin uso y tarda cerca de un minuto en despertar.
+**Servidor permanente:** https://zona-de-guerra.onrender.com está publicado en Render, en el plan gratuito. Se duerme tras 15 minutos sin uso y tarda cerca de un minuto en despertar. Cada cambio subido a GitHub lo actualiza y reinicia las partidas en curso.
 
 ## App Android
 
-El proyecto está en `app/`. La app tiene un campo **Servidor o enlace de invitación**: pega ahí el enlace que te compartan. Si tienes un servidor permanente, escribe su dirección en `public/servidor.js` antes de crear la app y nadie tendrá que pegar nada.
-
+El proyecto está en `app/`. La app se conecta sola al servidor permanente. Para entrar a la sala de un amigo se escribe su código de 4 letras, o se pega su enlace en **Servidor o enlace de invitación**. La dirección está en `public/servidor.js`.
 Instalar: envía `ZonaDeGuerra.apk` al celular (Android 8 o superior), ábrelo y permite instalar aplicaciones de orígenes desconocidos.
 
 Volver a crearla después de un cambio: doble clic en `CREAR-APP.bat`. Créala siempre en esta misma computadora; si no, Android pedirá desinstalar la versión anterior.

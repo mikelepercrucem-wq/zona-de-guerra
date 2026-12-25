@@ -40,14 +40,23 @@ $('name').value = store.get('name') || '';
 
 const send = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
 
-function connect(join) {
+// El servidor gratuito se duerme sin uso y tarda cerca de un minuto en despertar.
+const WAKE_MS = 100_000;
+let wakeT = 0;
+const waking = () => { $('menu-msg').textContent = 'El servidor está despertando. Puede tardar un minuto…'; };
+
+function connect(join, since = Date.now()) {
+  clearTimeout(retry);
+  clearTimeout(wakeT);
   if (ws) { ws.onclose = null; ws.close(); }
   if (!serverUrl()) {
     $('menu-msg').textContent = 'Escribe la dirección del servidor o pega el enlace de invitación.';
     $('server').focus();
     return;
   }
-  $('menu-msg').textContent = 'Conectando…';
+  const online = serverUrl().startsWith('https:');
+  if (Date.now() - since < 4000) $('menu-msg').textContent = 'Conectando…';
+  if (online && !wantRoom) wakeT = setTimeout(waking, 4000);
   const sock = (ws = new WebSocket(serverUrl().replace(/^http/, 'ws')));
   sock.onopen = () => send({ t: 'join', name: $('name').value, cls, ...join });
   sock.onmessage = (e) => {
@@ -60,6 +69,12 @@ function connect(join) {
   sock.onclose = () => {
     if (sock !== ws) return;
     ws = null;
+    clearTimeout(wakeT);
+    if (!wantRoom && online && navigator.onLine && Date.now() - since < WAKE_MS) {
+      waking();
+      retry = setTimeout(() => connect(join, since), 3000);
+      return;
+    }
     if (!wantRoom) { $('menu-msg').textContent = isApp ? 'No se pudo conectar. Revisa tu internet y la dirección del servidor.' : 'No se pudo conectar. Revisa que el servidor esté encendido.'; return; }
     session = null;
     $('lost').hidden = false;
@@ -69,6 +84,7 @@ function connect(join) {
 }
 
 function onRefused(msg) {
+  clearTimeout(wakeT);
   if (ws) { ws.onclose = null; ws.close(); ws = null; }
   // La sala se cerró mientras no había conexión: se busca otra partida.
   if (wantRoom) { wantRoom = null; return connect({ mode: 'quick' }); }
@@ -85,6 +101,7 @@ function newSession(m) {
 }
 
 function onJoined(m) {
+  clearTimeout(wakeT);
   session = newSession(m);
   wantRoom = m.code;
   clearEffects();
@@ -467,7 +484,12 @@ if (isApp) {
   $('server').value = serverUrl().replace(/^https:\/\//, '');
   $('server').onchange = () => {
     const a = parseAddress($('server').value);
-    if (!a) { saveServer(''); $('menu-msg').textContent = $('server').value.trim() ? 'Esa dirección no es válida.' : ''; return; }
+    if (!a) {
+      $('menu-msg').textContent = $('server').value.trim() ? 'Esa dirección no es válida.' : '';
+      saveServer('');
+      $('server').value = serverUrl().replace(/^https:\/\//, '');
+      return;
+    }
     saveServer(a.url);
     $('server').value = a.url.replace(/^https:\/\//, '');
     $('menu-msg').textContent = '';

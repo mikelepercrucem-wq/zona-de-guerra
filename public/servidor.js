@@ -2,9 +2,8 @@
 // En el navegador es siempre la misma dirección de la página. La app trae los
 // archivos dentro del celular, así que necesita saber dónde está el servidor.
 
-// Cuando tengas un servidor permanente, escribe aquí su dirección y vuelve a
-// crear la app. Ejemplo: 'https://zona-de-guerra.onrender.com'
-export const DEFAULT_SERVER = '';
+// Servidor permanente. Si cambia, hay que volver a crear la app.
+export const DEFAULT_SERVER = 'https://zona-de-guerra.onrender.com';
 
 export const isApp = !!window.Capacitor?.isNativePlatform?.();
 
@@ -26,6 +25,8 @@ export function parseAddress(text) {
 
 let saved = '';
 try { saved = localStorage.getItem('zg-server') || ''; } catch {}
+// Los enlaces temporales dejan de servir: al abrir la app se vuelve al permanente.
+if (saved.endsWith('.trycloudflare.com')) saved = '';
 
 export const serverUrl = () => (isApp ? saved || DEFAULT_SERVER : location.origin);
 export function saveServer(url) {
