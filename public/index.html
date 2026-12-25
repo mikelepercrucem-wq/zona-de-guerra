@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b211a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Zona de Guerra</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" hidden>
+  <div id="top">
+    <b id="score0" class="score t0">0</b>
+    <div id="mid">
+      <div id="clock">6:00</div>
+      <div id="flags"><i>A</i><i>B</i><i>C</i></div>
+    </div>
+    <b id="score1" class="score t1">0</b>
+  </div>
+  <button id="btn-menu" class="round" aria-label="Menú de la partida">
+    <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <div id="feed"></div>
+  <div id="notice" role="status"></div>
+  <div id="vitals">
+    <div id="hp"><span id="hp-fill"></span><b id="hp-text">100</b></div>
+    <div id="ammo">30</div>
+  </div>
+  <button id="btn-nade" class="round action" aria-label="Lanzar granada">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="15" r="6.5"/><path d="M9 8.500V5h4v3.500M13 5h4l2 4"/></svg>
+    <b id="nades">2</b>
+  </button>
+  <button id="btn-reload" class="round action" aria-label="Recargar">
+    <svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.200-5.100M17 2.500V7h-4.500"/></svg>
+  </button>
+</div>
+
+<main id="menu" class="screen">
+  <div class="sheet">
+    <header>
+      <h1>Zona de Guerra</h1>
+      <p>Toma las banderas. Aguanta la posición. Llega a 200 puntos.</p>
+    </header>
+    <div class="cols">
+      <section>
+        <label for="name">Tu nombre</label>
+        <input id="name" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Soldado">
+        <span class="label" id="cls-label">Tu soldado</span>
+        <div id="classes" class="classes" role="group" aria-labelledby="cls-label"></div>
+      </section>
+      <section>
+        <button id="play" class="primary">Jugar ahora</button>
+        <button id="create" class="secondary">Crear sala para amigos</button>
+        <label class="check"><input type="checkbox" id="bots" checked> Completar mi sala con bots</label>
+        <form id="join-form">
+          <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código" aria-label="Código de sala">
+          <button class="secondary">Entrar</button>
+        </form>
+        <div id="server-box" hidden>
+          <label for="server">Servidor o enlace de invitación</label>
+          <input id="server" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega aquí el enlace">
+        </div>
+        <p id="menu-msg" role="alert"></p>
+      </section>
+    </div>
+    <aside id="share-home" hidden>
+      <img alt="Código QR para abrir el juego en el celular">
+      <p>Escanea para jugar en tu celular.<br><span>Debe estar en el mismo Wi-Fi.</span><br><b></b></p>
+    </aside>
+  </div>
+</main>
+
+<div id="dead" class="overlay" hidden>
+  <p id="dead-by"></p>
+  <h2>Vuelves en <span id="dead-t">4</span></h2>
+  <div class="classes" id="dead-classes"></div>
+</div>
+
+<div id="panel" class="screen dim" hidden>
+  <div class="sheet">
+    <h2 id="panel-title">Partida</h2>
+    <div id="panel-room">
+      <img id="qr" alt="Código QR de esta sala">
+      <div>
+        <span class="label">Código de sala</span>
+        <strong id="room-code">----</strong>
+        <p id="room-link"></p>
+        <button id="copy" class="secondary">Copiar enlace</button>
+      </div>
+    </div>
+    <div id="board"></div>
+    <div class="row" id="panel-actions">
+      <button id="resume" class="primary">Seguir jugando</button>
+      <button id="mute" class="secondary">Silenciar</button>
+      <button id="leave" class="secondary">Salir</button>
+    </div>
+  </div>
+</div>
+
+<div id="lost" class="screen dim" hidden>
+  <div class="sheet small">
+    <h2>Se perdió la conexión</h2>
+    <p>Reconectando con el servidor…</p>
+    <button id="lost-leave" class="secondary">Volver al inicio</button>
+  </div>
+</div>
+
+<script type="module" src="client.js"></script>
+</body>
+</html>

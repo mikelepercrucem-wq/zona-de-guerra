@@ -1,0 +1,7 @@
+{
+  "appId": "pe.zonadeguerra.juego",
+  "appName": "Zona de Guerra",
+  "webDir": "../public",
+  "backgroundColor": "#1b211a",
+  "server": { "androidScheme": "http", "cleartext": true }
+}

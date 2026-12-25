@@ -1,0 +1,9 @@
+# Configuración para publicar el servidor en Render (https://render.com)
+services:
+  - type: web
+    name: zona-de-guerra
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /

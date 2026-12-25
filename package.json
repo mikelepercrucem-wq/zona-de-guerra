@@ -1,0 +1,16 @@
+{
+  "name": "zona-de-guerra",
+  "version": "1.0.0",
+  "description": "Juego de guerra multijugador por equipos para celular",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.0"
+  }
+}
