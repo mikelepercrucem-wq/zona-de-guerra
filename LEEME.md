@@ -45,7 +45,7 @@ Volver a crearla después de un cambio: doble clic en `CREAR-APP.bat`. Créala s
 
 ## Ludo con Trampas
 
-Segundo juego, en 3D, dentro del mismo servidor: agrega `/ludo/` a la dirección (por ejemplo http://localhost:3000/ludo/). De 1 a 4 personas; los bots completan la mesa. Reglas en `game/ludo.js`, tablero en `public/ludo/reglas.js` y escena en `public/ludo/escena.js`. Usa three.js (licencia MIT, en `public/ludo/vendor`).
+Segundo juego, en 3D, dentro del mismo servidor: agrega `/ludo/` a la dirección (por ejemplo http://localhost:3000/ludo/). De 1 a 4 personas; los bots completan la mesa. En línea: https://zona-de-guerra.onrender.com/ludo/. Su app está en `app-ludo/` y se crea con `CREAR-APP-LUDO.bat`. Reglas en `game/ludo.js`, tablero en `public/ludo/reglas.js` y escena en `public/ludo/escena.js`. Usa three.js (licencia MIT, en `public/ludo/vendor`).
 
 ## Para modificarlo
 

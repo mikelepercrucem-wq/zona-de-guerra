@@ -1,0 +1,7 @@
+{
+  "appId": "pe.ludocontrampas.juego",
+  "appName": "Ludo con Trampas",
+  "webDir": "../public",
+  "backgroundColor": "#1c100a",
+  "server": { "androidScheme": "http", "cleartext": true, "appStartPath": "/ludo/index.html" }
+}
