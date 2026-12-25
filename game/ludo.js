@@ -8,7 +8,7 @@ const BOT_MS = 650;
 const ROLL_MS = 1700;
 const STEP_MS = 230;
 const PUBLIC_WAIT_MS = 15_000;
-const BOARD_TRAPS = 6;
+const BOARD_TRAPS = ['guillotina', 'guillotina', 'bomba', 'cepo', 'aceite', 'aceite'];
 const BOT_NAMES = ['Lola', 'Tito', 'Nina', 'Paco', 'Mora', 'Rulo'];
 
 export class LudoRoom {
@@ -75,10 +75,10 @@ export class LudoRoom {
       return { name, bot: true, send: null };
     });
     this.tokens = this.seats.map(() => Array.from({ length: this.size }, () => ({ pos: BASE, stuck: 0 })));
-    this.hands = this.seats.map(() => ({ bomba: 1, cepo: 1, aceite: 1 }));
+    this.hands = this.seats.map(() => Object.fromEntries(KINDS.map((k) => [k, 1])));
     this.traps = [];
     this.winner = -1;
-    for (let k = 0; k < BOARD_TRAPS; k++) this.addBoardTrap(KINDS[k % KINDS.length]);
+    for (const type of BOARD_TRAPS) this.addBoardTrap(type);
     this.turn = this.rnd(4);
     this.beginTurn([['empieza', this.turn]]);
   }
@@ -170,10 +170,11 @@ export class LudoRoom {
     if (trap) {
       this.traps.splice(this.traps.indexOf(trap), 1);
       if (trap.type === 'bomba') t.pos = BASE;
+      else if (trap.type === 'guillotina') { t.pos = BASE; t.stuck = 3; } // muerta: 2 turnos en la tumba
       else if (trap.type === 'cepo') t.stuck = 3; // se descuenta al empezar cada turno: pierde 2
       else t.pos = Math.max(0, t.pos - 4);
       events.push(['trampa', seat, i, trap.type, cell, trap.owner, t.pos]);
-      ms += 2000;
+      ms += trap.type === 'guillotina' ? 5200 : 2000;
       if (trap.type === 'aceite') {
         const more = this.capture(seat, t.pos, events);
         if (more) { extra = true; ms += more * 800; }

@@ -77,7 +77,7 @@ test('ludo: comer da otro turno, pero no en casilla segura', () => {
   assert.notEqual(room.tokens[2][0].pos, BASE);
 });
 
-test('ludo: bomba, cepo y aceite', () => {
+test('ludo: guillotina, bomba, cepo y aceite', () => {
   const { room } = table();
   const t = room.tokens[0][0];
   const hit = (type) => { room.turn = 0; room.beginTurn(); t.pos = 9; t.stuck = 0; room.traps = [{ id: 1, cell: 11, type, owner: 2 }]; rollAs(room, 2); };
@@ -87,6 +87,11 @@ test('ludo: bomba, cepo y aceite', () => {
   for (const free of [false, false, true]) {
     room.turn = 0; room.beginTurn(); room.dice = 1;
     assert.equal(room.legal().includes(0), free);
+  }
+  hit('guillotina'); assert.equal(t.pos, BASE);
+  for (const free of [false, false, true]) {
+    room.turn = 0; room.beginTurn(); room.dice = 6;
+    assert.equal(room.legal().includes(0), free, 'dos turnos en la tumba');
   }
   room.turn = 0; room.beginTurn(); t.pos = 9; t.stuck = 0;
   room.traps = [{ id: 1, cell: 11, type: 'bomba', owner: 0 }];

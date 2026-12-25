@@ -53,6 +53,11 @@ const sound = {
   bomba: () => { thud(1.5, 0.9, 260, 'lowpass'); tone(0.6, 0.5, 110, 30); },
   cepo: () => { thud(1.2, 0.05, 3200); tone(0.2, 0.35, 1900, 1500, 'triangle'); tone(0.12, 0.4, 2700, 2500, 'triangle'); },
   aceite: () => tone(0.25, 0.7, 900, 180),
+  sube: () => { thud(0.9, 0.12, 300, 'lowpass'); for (let i = 0; i < 6; i++) thud(0.35, 0.04, 1500, 'bandpass', 0.08 + i * 0.09); },
+  tambor: () => { for (let i = 0; i < 20; i++) thud(0.3 + i * 0.035, 0.07, 210, 'lowpass', i * 0.05); },
+  cae: () => { thud(1, 0.2, 4200); tone(0.16, 0.18, 2600, 700, 'sawtooth'); },
+  corta: () => { thud(1.6, 0.16, 420, 'lowpass'); thud(1.2, 0.06, 3000); tone(0.4, 0.25, 130, 45); [0.52, 0.85, 1.05].forEach((d, i) => thud(0.7 - i * 0.2, 0.07, 500, 'lowpass', d)); },
+  alma: () => { tone(0.14, 1.1, 420, 880); tone(0.1, 1.1, 630, 1320, 'sine', 0.08); },
   meta: () => [523, 659, 784, 1046].forEach((f, i) => tone(0.2, 0.3, f, f, 'triangle', i * 0.09)),
   turno: () => { tone(0.14, 0.12, 660, 660, 'triangle'); tone(0.14, 0.18, 880, 880, 'triangle', 0.1); },
   esconde: () => thud(0.6, 0.18, 500, 'lowpass'),
@@ -154,22 +159,27 @@ async function animate(e) {
     const [, , i, from, to] = e;
     mesa.setMovable(-1, []);
     if (from === BASE) { await mesa.hop(s, i, to, 420, 1.6); sound.paso(); }
-    else for (let p = from + 1; p <= to; p++) { await mesa.hop(s, i, p, 215, 0.6); sound.paso(); }
+    else for (let p = from + 1; p <= to; p++) { await mesa.walk(s, i, p, 215); sound.paso(); }
   } else if (type === 'come') {
     const [, , v, i] = e;
     sound.come();
     if (v === st.you) navigator.vibrate?.(120);
     notice(mine ? `¡Comiste a ${nameOf(v)}!` : v === st.you ? `¡${nameOf(s)} te comió!` : `${nameOf(s)} comió a ${nameOf(v)}`, s);
     await mesa.topple(v, i);
-    await mesa.hop(v, i, BASE, 480, 2.6);
+    await mesa.hop(v, i, BASE, 480, 2.6, 'vuela');
   } else if (type === 'trampa') {
     const [, , i, kind, cell, owner, to] = e;
-    const hide = mesa.showTrap(kind, cell);
     const whose = owner < 0 ? '' : owner === st.you ? ' ¡Era tu trampa!' : ` La escondió ${nameOf(owner)}.`;
-    notice(`${mine ? 'Caíste' : nameOf(s) + ' cayó'} en: ${TRAPS[kind].name.toLowerCase()}.${whose}`, owner < 0 ? s : owner);
+    if (kind === 'guillotina') notice(`¡${mine ? 'Vas' : nameOf(s) + ' va'} a la guillotina!${whose}`, owner < 0 ? s : owner, 3000);
+    else notice(`${mine ? 'Caíste' : nameOf(s) + ' cayó'} en: ${TRAPS[kind].name.toLowerCase()}.${whose}`, owner < 0 ? s : owner);
+    if (kind === 'guillotina') {
+      const corta = () => { sound.corta(); if (mine) navigator.vibrate?.(300); };
+      return mesa.behead(s, i, cell, to, { ...sound, corta });
+    }
+    const hide = mesa.showTrap(kind, cell);
     if (mine) navigator.vibrate?.(kind === 'bomba' ? 250 : 120);
     await wait(450);
-    if (kind === 'bomba') { mesa.explode(cell); sound.bomba(); hide(); await mesa.hop(s, i, to, 750, 4.5); }
+    if (kind === 'bomba') { mesa.explode(cell); sound.bomba(); hide(); await mesa.hop(s, i, to, 750, 4.5, 'vuela'); }
     else if (kind === 'cepo') { hide(); sound.cepo(); mesa.setStuck(s, i, true); await wait(700); }
     else { sound.aceite(); await mesa.slide(s, i, to, 850); hide(); }
   } else if (type === 'meta') { sound.meta(); mesa.sparkle(s, e[2]); notice(mine ? '¡Ficha en la meta!' : `${nameOf(s)} llevó una ficha a la meta`, s); await wait(450); }
@@ -233,6 +243,7 @@ function drawPlayers() {
 }
 
 const ICON = {
+  guillotina: '<svg viewBox="0 0 24 24" fill="none"><path d="M5 22V2h14v20M3 22h18M7 17h10" stroke="#c98a4e" stroke-width="2" stroke-linejoin="round"/><path d="M7 5h10v7L7 9z" fill="#dfe5ea"/></svg>',
   bomba: '<svg viewBox="0 0 24 24"><circle cx="11" cy="14" r="7" fill="#0d0d0f" stroke="#cbb698"/><path d="M15 8l2-3 3 1" fill="none" stroke="#e2b04a" stroke-width="2" stroke-linecap="round"/></svg>',
   cepo: '<svg viewBox="0 0 24 24" fill="none" stroke="#d5d8dc" stroke-width="2" stroke-linejoin="round"><path d="M3 16a9 9 0 0118 0z"/><path d="M6 16l2-4 2 4 2-5 2 5 2-4 2 4"/></svg>',
   aceite: '<svg viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z" fill="#15121c" stroke="#a58be0" stroke-width="1.6"/></svg>',
@@ -376,5 +387,5 @@ mesa.setPawns(4);
 mesa.sit(3);
 [[0, 0, 5], [1, 1, 20], [2, 0, 33], [3, 2, 9]].forEach(([s, i, p]) => mesa.placePawn(s, i, p));
 mesa.arrange();
-mesa.setTraps([[-1, 11, 'bomba', -1], [-2, 30, 'cepo', -1], [-3, 44, 'aceite', -1]]);
+mesa.setTraps([[-4, 24, 'guillotina', -1], [-1, 11, 'bomba', -1], [-2, 30, 'cepo', -1], [-3, 44, 'aceite', -1]]);
 window.__ludo = { get st() { return st; }, mesa, placeOf };

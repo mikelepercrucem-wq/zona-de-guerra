@@ -37,6 +37,7 @@ export function placeOf(seat, pos, index = 0) {
 }
 
 export const TRAPS = {
+  guillotina: { name: 'Guillotina', text: 'Le corta la cabeza: vuelve a casa y pasa 2 turnos en su tumba' },
   bomba: { name: 'Bomba', text: 'La ficha vuelve a casa' },
   cepo: { name: 'Cepo', text: 'La ficha queda atrapada 2 turnos' },
   aceite: { name: 'Aceite', text: 'La ficha resbala 4 casillas atrás' },

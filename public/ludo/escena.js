@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 import { PATH, SAFE, placeOf, BASE, GOAL } from './reglas.js';
+import { makePerson, animatePerson, setGhost, detachHead, restoreHead, NECK, FIGURE } from './personas.js';
 import { PAINT, FACES, tableTexture, frameTexture, boardTextures, diceMaterials } from './texturas.js';
 
 const canvas = document.getElementById('mesa');
@@ -67,12 +68,6 @@ scene.add(board);
 
 // ---------- Fichas ----------
 
-const pawnShape = new THREE.LatheGeometry([
-  [0, 0], [0.36, 0], [0.38, 0.03], [0.38, 0.1], [0.34, 0.15], [0.29, 0.17], [0.27, 0.22], [0.2, 0.36],
-  [0.145, 0.52], [0.13, 0.6], [0.2, 0.63], [0.215, 0.665], [0.2, 0.7], [0.13, 0.715], [0.175, 0.76],
-  [0.225, 0.84], [0.232, 0.92], [0.205, 1.01], [0.14, 1.08], [0.07, 1.108], [0, 1.115],
-].map(([x, y]) => new THREE.Vector2(x, y)), 40);
-const pawnPaint = PAINT.map((c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.06 }));
 const ringMat = new THREE.MeshBasicMaterial({ color: '#00c2b2', transparent: true, opacity: 0.95, depthWrite: false });
 const ringGeo = new THREE.RingGeometry(0.4, 0.6, 40).rotateX(-Math.PI / 2);
 
@@ -82,16 +77,15 @@ export function setPawns(size) {
   pawns.flat().forEach((p) => board.remove(p.group));
   pawns = PAINT.map((_, s) => Array.from({ length: size }, (_, i) => {
     const group = new THREE.Group();
-    const body = new THREE.Mesh(pawnShape, pawnPaint[s]);
-    body.castShadow = body.receiveShadow = true;
+    const person = makePerson(s, i);
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.position.y = 0.02;
     ring.visible = false;
-    group.add(body, ring);
+    group.add(person.body, person.disc, ring);
     const [x, z] = placeOf(s, BASE, i);
     group.position.set(x, 0, z);
     board.add(group);
-    return { group, body, ring, pos: BASE, held: false, cuff: null };
+    return Object.assign(person, { group, ring, pos: BASE, held: false, act: '', state: '', prop: null });
   }));
 }
 
@@ -108,14 +102,20 @@ export function arrange() {
     const many = list.length > 1, a = (n / list.length) * Math.PI * 2 + 0.8;
     p.tx = x + (many ? Math.cos(a) * 0.24 : 0);
     p.tz = z + (many ? Math.sin(a) * 0.24 : 0);
-    p.ts = many ? 0.76 : 1;
+    p.ts = many ? 0.85 : 1.15;
   });
 }
 export function placePawn(s, i, pos) { pawns[s][i].pos = pos; }
+// Una ficha detenida está en el cepo o, si le cortaron la cabeza, en su tumba.
 export function setStuck(s, i, on) {
-  const p = pawns[s][i];
-  if (on && !p.cuff) { p.cuff = trapModel('cepo', true); p.group.add(p.cuff); }
-  if (!on && p.cuff) { p.group.remove(p.cuff); p.cuff = null; }
+  const p = pawns[s][i], state = !on ? '' : p.pos === BASE ? 'tumba' : 'cepo';
+  if (state === p.state) return;
+  if (p.prop) p.group.remove(p.prop);
+  if (p.state === 'tumba') burst(p.group.position.x, p.group.position.z, ['#fff', '#ffe9a0'], 16, 2, 0.06, 0.8);
+  p.prop = state === 'tumba' ? tombModel() : state ? trapModel('cepo', true) : null;
+  if (p.prop) { p.prop.rotation.y = state === 'tumba' ? facing() : 0; p.group.add(p.prop); }
+  p.state = state;
+  setGhost(p, state === 'tumba');
 }
 
 // ---------- Trampas ----------
@@ -142,9 +142,69 @@ const oilShape = (() => {
   return new THREE.ExtrudeGeometry(s, { depth: 0.015, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.025, bevelSegments: 4 }).rotateX(-Math.PI / 2);
 })();
 
+const plank = new THREE.MeshStandardMaterial({ map: frameTexture(), roughness: 0.62 });
+const steel = new THREE.MeshStandardMaterial({ color: '#cfd6de', metalness: 1, roughness: 0.16 });
+const stone = new THREE.MeshStandardMaterial({ color: '#8b8d8a', roughness: 0.9 });
+const stoneDark = new THREE.MeshStandardMaterial({ color: '#3f413f', roughness: 1 });
+const bloodMat = new THREE.MeshPhysicalMaterial({ color: '#5e0404', roughness: 0.2, clearcoat: 0.6, transparent: true });
+
+const HOLE = 0.36, BLADE_UP = 1.62, BLADE_DOWN = 0.3;
+// El reo mira hacia +z y mete la cabeza por el agujero.
+function guillotine() {
+  const g = new THREE.Group();
+  g.add(mesh(new RoundedBoxGeometry(0.98, 0.09, 0.62, 2, 0.02), plank, 0, 0.045, 0));
+  for (const s of [-1, 1]) {
+    g.add(mesh(new RoundedBoxGeometry(0.1, 2.05, 0.15, 2, 0.02), plank, 0.36 * s, 1.1, 0));
+    const brace = mesh(new THREE.BoxGeometry(0.06, 0.62, 0.06), plank, 0.36 * s, 0.32, -0.17);
+    brace.rotation.x = 0.55;
+    g.add(brace);
+    g.add(mesh(new THREE.BoxGeometry(0.02, 1.5, 0.05), iron, 0.3 * s, 1.3, 0));
+  }
+  g.add(mesh(new RoundedBoxGeometry(0.96, 0.13, 0.2, 2, 0.03), plank, 0, 2.14, 0));
+  // Cepo del cuello
+  const board = new THREE.Shape();
+  board.moveTo(-0.31, 0.09); board.lineTo(0.31, 0.09); board.lineTo(0.31, 0.6); board.lineTo(-0.31, 0.6); board.closePath();
+  board.holes.push(new THREE.Path().absarc(0, HOLE, 0.085, 0, Math.PI * 2, true));
+  g.add(mesh(new THREE.ExtrudeGeometry(board, { depth: 0.07, bevelEnabled: false, curveSegments: 20 }), plank, 0, 0, -0.055));
+  g.add(mesh(new THREE.BoxGeometry(0.62, 0.012, 0.075), darkIron, 0, HOLE + 0.09, -0.02));
+  // Cuchilla en diagonal, con su peso y su cuerda
+  const blade = new THREE.Group(), edge = new THREE.Shape();
+  edge.moveTo(-0.285, 0.0); edge.lineTo(0.285, 0.2); edge.lineTo(0.285, 0.46); edge.lineTo(-0.285, 0.46); edge.closePath();
+  blade.add(mesh(new THREE.ExtrudeGeometry(edge, { depth: 0.014, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.01, bevelSegments: 1 }), steel, 0, 0, 0.03));
+  blade.add(mesh(new RoundedBoxGeometry(0.58, 0.14, 0.11, 2, 0.02), darkIron, 0, 0.5, 0.03));
+  const cord = mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), rope, 0, 1.06, 0.03);
+  blade.add(cord);
+  const wet = new THREE.Shape();
+  wet.moveTo(-0.29, -0.012); wet.lineTo(0.29, 0.19); wet.lineTo(0.29, 0.25); wet.lineTo(0.1, 0.2); wet.lineTo(0, 0.24); wet.lineTo(-0.12, 0.13); wet.lineTo(-0.2, 0.15); wet.lineTo(-0.29, 0.06); wet.closePath();
+  const blood = mesh(new THREE.ShapeGeometry(wet), bloodMat, 0, 0, 0.056);
+  blood.visible = false;
+  blade.add(blood);
+  g.add(blade);
+  g.userData.setBlade = (y) => {
+    blade.position.y = y;
+    cord.scale.y = Math.max(0.01, 2.08 - y - 0.56);
+    cord.position.y = 0.56 + cord.scale.y / 2;
+  };
+  g.userData.blood = blood;
+  g.userData.setBlade(BLADE_UP - 0.1);
+  return g;
+}
+function tombModel() {
+  const g = new THREE.Group(), s = new THREE.Shape();
+  s.moveTo(-0.2, 0); s.lineTo(0.2, 0); s.lineTo(0.2, 0.34); s.absarc(0, 0.34, 0.2, 0, Math.PI, false); s.closePath();
+  g.add(mesh(new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 2 }), stone, 0, 0.05, 0.3));
+  g.add(mesh(new THREE.BoxGeometry(0.045, 0.26, 0.02), stoneDark, 0, 0.33, 0.396), mesh(new THREE.BoxGeometry(0.17, 0.045, 0.02), stoneDark, 0, 0.38, 0.396));
+  g.add(mesh(new RoundedBoxGeometry(0.52, 0.07, 0.2, 2, 0.02), stone, 0, 0.05, 0.34));
+  return g;
+}
+
 export function trapModel(type, closed = false) {
   const g = new THREE.Group();
-  if (type === 'bomba') {
+  if (type === 'guillotina') {
+    const m = guillotine();
+    m.scale.setScalar(0.62);
+    g.add(m);
+  } else if (type === 'bomba') {
     g.add(mesh(new THREE.SphereGeometry(0.29, 32, 24), darkIron, 0, 0.29, 0));
     g.add(mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.09, 20), iron, 0, 0.59, 0));
     const curve = new THREE.CatmullRomCurve3([[0, 0.6, 0], [0.02, 0.74, 0], [0.12, 0.8, 0.02], [0.2, 0.76, 0.05]].map((p) => new THREE.Vector3(...p)));
@@ -199,6 +259,7 @@ export function setTraps(list) {
       g.add(mesh(new THREE.BoxGeometry(0.26, 0.17, 0.012), flagMat, -0.22, 0.71, -0.36));
     }
     g.position.set(c - 7, 0, r - 7);
+    if (type === 'guillotina') g.children[0].rotation.y = facing() + 0.5;
     g.userData.cell = cell;
     g.scale.setScalar(0.01);
     board.add(g);
@@ -259,11 +320,11 @@ export async function rollDice(value, onHit) {
 
 const puffs = [];
 const puffGeo = new THREE.SphereGeometry(1, 10, 8);
-function burst(x, z, colors, n, speed, size, life) {
+function burst(x, z, colors, n, speed, size, life, y = 0.3) {
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(puffGeo, new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, depthWrite: false }));
     const a = Math.random() * 7, v = speed * (0.3 + Math.random());
-    m.position.set(x, 0.3, z);
+    m.position.set(x, y, z);
     board.add(m);
     puffs.push({ m, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: speed * (0.6 + Math.random()), life, max: life, size: size * (0.5 + Math.random()) });
   }
@@ -278,6 +339,96 @@ export function explode(cell) {
   tween(450, (k) => { flash.intensity = 130 * (1 - k); });
   shake = 0.35;
 }
+
+// ---------- Ejecución en la guillotina ----------
+
+const puddleGeo = new THREE.CircleGeometry(0.3, 28).rotateX(-Math.PI / 2);
+const BLOOD = ['#a30d0d', '#7d0606', '#c41a1a'];
+export async function behead(s, i, cell, to, fx) {
+  const p = pawns[s][i], body = p.group, x = PATH[cell][0] - 7, z = PATH[cell][1] - 7;
+  const dir = facing() + 1, fx1 = Math.sin(dir), fz1 = Math.cos(dir);
+  for (const [id, g] of traps) if (g.userData.cell === cell) { board.remove(g); traps.delete(id); }
+  const g = guillotine(), blade = g.userData.setBlade;
+  g.position.set(x, 0, z);
+  g.rotation.y = dir;
+  board.add(g);
+  const puddle = new THREE.Mesh(puddleGeo, bloodMat.clone());
+  puddle.position.set(x + fx1 * 0.3, 0.02, z + fz1 * 0.3);
+  puddle.visible = false;
+  board.add(puddle);
+  p.held = true;
+  p.ts = 1; // medida para la que está hecha la guillotina
+  p.disc.visible = false;
+  try {
+    // La cámara se acerca mientras la guillotina se levanta y el reo se arrodilla.
+    focusOn(x, z);
+    fx.sube?.();
+    const x0 = body.position.x, z0 = body.position.z, back = 0.43;
+    p.face = dir;
+    p.act = 'camina';
+    await tween(650, (k) => {
+      const e = smooth(k);
+      g.scale.setScalar(0.62 + 0.38 * Math.min(1, backOut(k)));
+      body.position.set(x0 + (x - fx1 * back - x0) * e, 0, z0 + (z - fz1 * back - z0) * e);
+      p.stride += 0.25;
+    });
+    p.act = 'reo';
+    fx.tambor?.();
+    await tween(1000, (k) => blade(BLADE_UP - 0.1 + 0.1 * smooth(k) + (k > 0.6 ? 0.012 * Math.sin(k * 160) : 0)));
+    // Cae la cuchilla
+    fx.cae?.();
+    await tween(170, (k) => blade(BLADE_UP + (BLADE_DOWN - BLADE_UP) * k * k));
+    fx.corta?.();
+    shake = 0.16;
+    g.userData.blood.visible = puddle.visible = true;
+    p.act = 'muerto';
+    burst(x + fx1 * 0.08, z + fz1 * 0.08, BLOOD, 44, 1.6, 0.032, 0.9, HOLE);
+    const head = detachHead(p, board), q0 = head.quaternion.clone(), a = head.position.clone();
+    const side = new THREE.Vector3(fz1, 0, -fx1), turn = new THREE.Quaternion();
+    const rest = 0.17 * FIGURE, upright = new THREE.Quaternion().setFromAxisAngle(UP, facing()), mid = new THREE.Vector3(0, (1.335 - NECK) * FIGURE, 0), off = new THREE.Vector3();
+    // Se mueve el centro de la cabeza, no el cuello, para que ruede de verdad.
+    const c0 = a.clone().add(off.copy(mid).applyQuaternion(q0));
+    await tween(1250, (k) => {
+      const far = 0.78 * (1 - (1 - k) ** 2), hits = [0.42, 0.68, 0.84, 1];
+      let y = 0;
+      if (k < hits[0]) { const u = k / hits[0]; y = (c0.y - rest) * (1 - u) + 2.2 * u * (1 - u); }
+      else for (let n = 0; n < 3; n++) if (k >= hits[n] && k < hits[n + 1]) { const u = (k - hits[n]) / (hits[n + 1] - hits[n]); y = [0.9, 0.34, 0.1][n] * u * (1 - u); }
+      head.quaternion.copy(turn.setFromAxisAngle(side, 9 * (1 - (1 - k) ** 2))).multiply(q0);
+      if (k > 0.72) head.quaternion.slerp(upright, smooth((k - 0.72) / 0.28));
+      off.copy(mid).applyQuaternion(head.quaternion);
+      head.position.set(c0.x + fx1 * far - off.x, rest + y - off.y, c0.z + fz1 * far - off.z);
+      puddle.scale.setScalar(0.1 + 0.9 * smooth(Math.min(1, k * 1.4)));
+    });
+    await tween(450, () => {});
+    // El alma sale del cuerpo y vuela a casa, donde la espera su tumba.
+    burst(body.position.x, body.position.z, ['#e8f4ff', '#bcdcff'], 18, 1.1, 0.14, 0.9);
+    restoreHead(p);
+    setGhost(p, true);
+    p.act = 'fantasma';
+    p.face = facing();
+    fx.alma?.();
+    p.pos = to;
+    arrange();
+    const x1 = body.position.x, z1 = body.position.z;
+    focus.on = false;
+    await tween(1250, (k) => {
+      const e = smooth(Math.max(0, (k - 0.2) / 0.8));
+      body.position.set(x1 + (p.tx - x1) * e, 1.5 * Math.sin(Math.min(1, k * 1.02) * Math.PI) ** 0.7, z1 + (p.tz - z1) * e);
+      g.scale.setScalar(Math.max(0.01, 1 - smooth(Math.min(1, k * 2))));
+      puddle.material.opacity = 1 - k;
+    });
+    setStuck(s, i, true);
+  } finally {
+    if (p.headOff) restoreHead(p);
+    board.remove(g, puddle);
+    puddle.material.dispose();
+    focus.on = false;
+    p.disc.visible = true;
+    p.held = false;
+    p.act = '';
+  }
+}
+
 export function confetti(seat) {
   for (let i = 0; i < 4; i++) setTimeout(() => burst((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8, [PAINT[seat], '#ffd95e', '#fff6df'], 26, 5, 0.1, 1.6), i * 350);
 }
@@ -292,26 +443,41 @@ export function tween(ms, fn) {
 const smooth = (k) => k * k * (3 - 2 * k);
 const backOut = (k) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
 
-export async function hop(s, i, pos, ms, height = 0.75) {
+// Hacia dónde mirar, en giros del tablero, para dar la cara a la cámara.
+const facing = () => view.yaw - board.rotation.y;
+
+export async function hop(s, i, pos, ms, height = 0.75, act = 'salta') {
   const p = pawns[s][i], g = p.group, x0 = g.position.x, y0 = g.position.y, z0 = g.position.z;
+  const walking = act === 'camina', stride = p.stride;
   p.pos = pos;
   p.held = true;
+  p.act = act;
   arrange();
+  if (walking) p.face = Math.atan2(p.tx - x0, p.tz - z0);
+  p.disc.visible = height < 1;
   await tween(ms, (k) => {
-    const e = smooth(k);
+    const e = walking ? k : smooth(k);
+    if (walking) p.stride = stride + Math.PI * k;
+    if (act === 'vuela') p.body.rotation.x = -smooth(k) * Math.PI * 4;
     g.position.set(x0 + (p.tx - x0) * e, y0 * (1 - e) + Math.sin(k * Math.PI) * height, z0 + (p.tz - z0) * e);
   });
+  p.body.rotation.x = 0;
+  p.disc.visible = true;
   p.held = false;
+  p.act = '';
 }
+export async function walk(s, i, pos, ms) { await hop(s, i, pos, ms, 0.03, 'camina'); }
 export async function slide(s, i, pos, ms) {
   const p = pawns[s][i];
-  const spin = tween(ms, (k) => { p.body.rotation.y = smooth(k) * Math.PI * 6; });
-  await Promise.all([spin, hop(s, i, pos, ms, 0.02)]);
+  const spin = tween(ms, (k) => { p.group.rotation.y = smooth(k) * Math.PI * 4; });
+  await Promise.all([spin, hop(s, i, pos, ms, 0.02, 'resbala')]);
+  p.group.rotation.y = 0;
 }
+// El golpe antes de salir volando a casa
 export async function topple(s, i) {
-  const b = pawns[s][i].body;
-  await tween(280, (k) => { b.rotation.z = smooth(k) * 1.35; });
-  tween(300, (k) => { b.rotation.z = 1.35 * (1 - k); });
+  const p = pawns[s][i];
+  p.act = 'resbala';
+  await tween(300, () => {});
 }
 
 // ---------- Selección ----------
@@ -372,13 +538,20 @@ const view = { w: 1, h: 1, wide: false, yaw: 0, dist: 30, pitch: 1, ox: 0 };
 let shake = 0, dpr = Math.min(devicePixelRatio || 1, 2);
 const target = new THREE.Vector3();
 
-function aim(yaw, sx = 0, sy = 0) {
+// Acercamiento de cine: k va de 0 (mesa entera) a 1 (primer plano).
+const focus = { on: false, k: 0, p: new THREE.Vector3() };
+function focusOn(x, z) { focus.p.set(x, 0, z); board.updateMatrixWorld(); board.localToWorld(focus.p); focus.on = true; }
+
+function aim(yaw, sx = 0, sy = 0, f = 0) {
+  const mix = (a, b) => a + (b - a) * f;
+  const x = mix(target.x, focus.p.x), y = mix(0, 0.85), z = mix(target.z, focus.p.z);
+  const pitch = mix(view.pitch, 0.52), dist = mix(view.dist, view.wide ? 7.5 : 9.5);
   camera.position.set(
-    target.x + Math.sin(yaw) * Math.cos(view.pitch) * view.dist + sx,
-    Math.sin(view.pitch) * view.dist + sy,
-    target.z + Math.cos(yaw) * Math.cos(view.pitch) * view.dist,
+    x + Math.sin(yaw) * Math.cos(pitch) * dist + sx,
+    y + Math.sin(pitch) * dist + sy,
+    z + Math.cos(yaw) * Math.cos(pitch) * dist,
   );
-  camera.lookAt(target.x + sx, 0, target.z);
+  camera.lookAt(x + sx, y, z);
 }
 export function resize() {
   view.w = innerWidth; view.h = innerHeight;
@@ -396,7 +569,7 @@ export function resize() {
   const lim = view.wide ? { x: 0.98, top: 0.93, bottom: -0.94 } : { x: 0.985, top: 1 - 300 / view.h, bottom: -1 + 380 / view.h };
   const pts = [];
   for (const x of [-8.3, 8.3]) for (const z of [-8.3, 8.3]) pts.push([x, 0, z]);
-  pts.push([-7, 1.1, -7], [7, 1.1, -7], [diceHome.x + (view.wide ? 0.8 : 0), 0, diceHome.z + (view.wide ? 0 : 0.7)]);
+  pts.push([-7, 1.5, -7], [7, 1.5, -7], [diceHome.x + (view.wide ? 0.8 : 0), 0, diceHome.z + (view.wide ? 0 : 0.7)]);
   for (view.dist = 16; view.dist < 90; view.dist += 0.4) {
     // En vertical se centra dentro del hueco disponible.
     for (let n = 0; n < (view.wide ? 1 : 12); n++) {
@@ -425,7 +598,7 @@ let fpsT = last, fpsN = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   // En reposo se dibuja a un tercio de la velocidad para cuidar la batería.
-  const busy = tweens.length || puffs.length || shake > 0.01 || now < activeUntil;
+  const busy = tweens.length || focus.k > 0.01 || puffs.length || shake > 0.01 || now < activeUntil;
   if (!busy && ++skipped % 3) return;
   const real = now - last, dt = Math.min(real, 100) / 1000;
   last = now;
@@ -450,12 +623,13 @@ function frame(now) {
   pawns.forEach((l) => l.forEach((p) => {
     const g = p.group;
     if (!p.held && p.tx !== undefined) {
-      const y = p.ring.visible ? 0.1 + 0.1 * beat : 0;
       g.position.x += (p.tx - g.position.x) * ease;
       g.position.z += (p.tz - g.position.z) * ease;
       g.position.y = 0;
-      p.body.position.y += (y - p.body.position.y) * ease;
     }
+    p.mode = p.act || (p.state === 'tumba' ? 'fantasma' : p.state === 'cepo' ? 'atrapado' : p.pos === GOAL ? 'festeja' : p.ring.visible ? 'elige' : 'quieto');
+    if (!p.act) p.face = facing() + 0.25 * Math.sin(p.phase * 5);
+    animatePerson(p, now / 1000, dt);
     g.scale.setScalar(g.scale.x + ((p.ts ?? 1) - g.scale.x) * ease);
     if (p.ring.visible) p.ring.scale.setScalar(1 + 0.1 * beat);
   }));
@@ -471,7 +645,8 @@ function frame(now) {
     if (p.life <= 0) { board.remove(p.m); p.m.material.dispose(); puffs.splice(i, 1); }
   }
   shake *= Math.exp(-6 * dt);
-  aim(view.yaw, (Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  focus.k += ((focus.on ? 1 : 0) - focus.k) * (1 - Math.exp(-4.5 * dt));
+  aim(view.yaw, (Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, focus.k);
   renderer.render(scene, camera);
 }
 addEventListener('resize', resize);
