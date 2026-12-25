@@ -34,7 +34,7 @@ El francotirador dispara al **soltar** el dedo.
 
 **Enlace temporal:** haz doble clic en `JUGAR-EN-LINEA.bat`. En unos segundos muestra un enlace `https://...trycloudflare.com` y su QR. Compártelo: funciona desde cualquier lugar mientras la ventana siga abierta. El enlace cambia cada vez. Quien tenga el enlace puede entrar al juego.
 
-**Servidor permanente:** https://zona-de-guerra.onrender.com está publicado en Render, en el plan gratuito. Se duerme tras 15 minutos sin uso y tarda cerca de un minuto en despertar. Cada cambio subido a GitHub lo actualiza y reinicia las partidas en curso.
+**Servidor permanente:** https://zona-de-guerra.onrender.com está publicado en Render, en el plan gratuito. Se duerme tras 15 minutos sin uso y tarda cerca de un minuto en despertar. Para actualizarlo: sube los cambios a GitHub y, en Render, toca **Manual Deploy > Deploy latest commit**. Eso reinicia las partidas en curso.
 
 ## App Android
 
