@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#151812">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Frente de Acero</title>
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="acero.css">
+<script type="importmap">{ "imports": { "three": "../ludo/vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<div id="campo">
+  <canvas id="mapa"></canvas>
+  <div id="caja" hidden></div>
+  <div id="juego" hidden>
+    <p id="aviso" role="status"></p>
+    <p id="guia" hidden></p>
+    <div id="acciones">
+      <button id="a-todos"><svg viewBox="0 0 24 24"><path d="M4 4h5M4 4v5M20 4h-5M20 4v5M4 20h5M4 20v-5M20 20h-5M20 20v-5"/><circle cx="12" cy="12" r="3"/></svg>Ejército</button>
+      <button id="a-caja" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z" stroke-dasharray="4 3"/></svg>Marcar</button>
+      <button id="a-ataque" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg>Atacar</button>
+      <button id="a-parar" hidden><svg viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/></svg>Parar</button>
+      <button id="a-quitar" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Soltar</button>
+    </div>
+    <div id="ficha" hidden><b id="ficha-nombre"></b><span id="ficha-texto"></span><div id="ficha-botones"><button id="f-reparar">Reparar</button><button id="f-vender">Vender</button></div></div>
+    <div id="colocar" hidden><span id="colocar-texto"></span><button id="c-si" class="principal">Construir aquí</button><button id="c-no" class="secundario">Cancelar</button></div>
+    <button id="misil" hidden>Lanzar misil</button>
+  </div>
+</div>
+
+<aside id="lado" hidden>
+  <div id="arriba">
+    <canvas id="mini" width="192" height="192" aria-label="Minimapa"></canvas>
+    <div id="datos">
+      <strong id="dinero">$0</strong>
+      <div id="luz" title="Energía"><i></i><span></span></div>
+      <button id="btn-menu" aria-label="Menú de la partida"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+  <div id="pestanas" role="group" aria-label="Qué construir">
+    <button data-k="e">Base</button><button data-k="i">Soldados</button><button data-k="v">Vehículos</button>
+  </div>
+  <div id="tienda"></div>
+</aside>
+
+<main id="menu" class="pantalla">
+  <div class="hoja">
+    <h1>Frente de Acero</h1>
+    <p class="lema">Levanta tu base, recoge mineral y aplasta al enemigo.</p>
+    <div class="cols">
+      <section>
+        <label for="nombre">Tu nombre</label>
+        <input id="nombre" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="General">
+        <span class="etiqueta" id="et-tipo">Partida</span>
+        <div id="tipo" class="opciones" role="group" aria-labelledby="et-tipo"></div>
+        <span class="etiqueta" id="et-nivel">Bots</span>
+        <div id="nivel" class="opciones" role="group" aria-labelledby="et-nivel"><button type="button" data-n="1">Fáciles</button><button type="button" data-n="2">Difíciles</button></div>
+      </section>
+      <section>
+        <button id="bots" class="principal">Jugar contra bots</button>
+        <button id="linea" class="secundario">Jugar en línea</button>
+        <button id="crear" class="secundario">Crear sala para amigos</button>
+        <form id="entrar">
+          <input id="codigo" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código" aria-label="Código de sala">
+          <button class="secundario">Entrar</button>
+        </form>
+      </section>
+    </div>
+    <p id="mensaje" role="alert"></p>
+    <details>
+      <summary>Cómo se juega</summary>
+      <ul>
+        <li><b>Construye</b> en este orden: Central eléctrica, Refinería, Cuartel y Fábrica. Toca el dibujo, espera a que diga LISTO y tócalo otra vez para colocarlo.</li>
+        <li><b>Mover el mapa:</b> arrastra un dedo. <b>Acercar:</b> dos dedos.</li>
+        <li><b>Mandar tropas:</b> toca una (dos veces para elegir todas las iguales) y luego toca el suelo para ir o un enemigo para atacar.</li>
+        <li><b>Ejército</b> elige todas tus tropas. <b>Marcar</b> elige las de una zona. <b>Atacar</b> las hace avanzar peleando.</li>
+        <li>Soldados con bazuca ganan a tanques, fusileros ganan a bazucas, y los tanques aplastan soldados.</li>
+        <li>Sin energía suficiente todo va más lento y las torretas se apagan.</li>
+        <li>El ingeniero captura edificios enemigos. Pierde quien se queda sin edificios.</li>
+        <li>En computadora: clic y arrastrar para marcar, clic derecho para mover el mapa, rueda para acercar.</li>
+      </ul>
+    </details>
+  </div>
+</main>
+
+<div id="sala" class="pantalla" hidden>
+  <div class="hoja chica">
+    <h2 id="sala-titulo">Sala de amigos</h2>
+    <div id="invitar">
+      <img id="qr" alt="Código QR de esta sala">
+      <div><span class="etiqueta">Código</span><strong id="sala-codigo">----</strong><button id="copiar" class="secundario">Copiar enlace</button></div>
+    </div>
+    <ul id="lista"></ul>
+    <p id="sala-nota"></p>
+    <div class="fila">
+      <button id="empezar" class="principal">Empezar</button>
+      <button id="seguir" class="principal">Seguir jugando</button>
+      <button id="sonido" class="secundario">Silenciar</button>
+      <button id="salir" class="secundario">Salir</button>
+    </div>
+  </div>
+</div>
+
+<div id="corte" class="pantalla" hidden>
+  <div class="hoja chica">
+    <h2>Se perdió la conexión</h2>
+    <p>Reconectando. Si tardas, un bot cuida tu base.</p>
+    <button id="corte-salir" class="secundario">Volver al inicio</button>
+  </div>
+</div>
+<noscript>Este juego necesita JavaScript.</noscript>
+<script type="module" src="juego.js"></script>
+</body>
+</html>

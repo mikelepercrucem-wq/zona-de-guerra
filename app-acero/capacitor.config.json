@@ -1,0 +1,7 @@
+{
+  "appId": "pe.frentedeacero.juego",
+  "appName": "Frente de Acero",
+  "webDir": "../public",
+  "backgroundColor": "#151812",
+  "server": { "androidScheme": "http", "cleartext": true, "appStartPath": "/acero/index.html" }
+}

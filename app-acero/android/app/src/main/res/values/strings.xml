@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Frente de Acero</string>
+    <string name="title_activity_main">Frente de Acero</string>
+    <string name="package_name">pe.frentedeacero.juego</string>
+    <string name="custom_url_scheme">pe.frentedeacero.juego</string>
+</resources>

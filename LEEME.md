@@ -47,6 +47,10 @@ Volver a crearla después de un cambio: doble clic en `CREAR-APP.bat`. Créala s
 
 Segundo juego, en 3D, dentro del mismo servidor: agrega `/ludo/` a la dirección (por ejemplo http://localhost:3000/ludo/). De 1 a 4 personas; los bots completan la mesa. En línea: https://zona-de-guerra.onrender.com/ludo/. Su app está en `app-ludo/` y se crea con `CREAR-APP-LUDO.bat`. Reglas en `game/ludo.js`, tablero en `public/ludo/reglas.js` personas animadas en `public/ludo/personas.js` y escena en `public/ludo/escena.js`. Usa three.js (licencia MIT, en `public/ludo/vendor`).
 
+## Frente de Acero
+
+Tercer juego, de estrategia en tiempo real y en 3D: agrega `/acero/` a la dirección (por ejemplo http://localhost:3000/acero/). De 1 a 4 personas, en duelo, equipos o todos contra todos; los bots completan la partida. Mapa, precios, daño y velocidades en `public/acero/reglas.js`; reglas en `game/acero.js`; bots en `game/acero-bot.js`; modelos en `public/acero/modelos.js`. Su app está en `app-acero/` y se crea con `CREAR-APP-ACERO.bat`.
+
 ## Para modificarlo
 
 - `public/shared.js`: mapa, armas, vida, velocidad y puntos.
